@@ -27,7 +27,8 @@ function card(o) {
 function draw() {
   const { orders, notes, set, prods } = D, cancels = orders.filter(pending), fresh = orders.filter(o => active(o) && o.stage === 1);
   const count = { Orders: fresh.length, Cancelled: cancels.length, Alerts: notes.length };
-  let h = `<h2>Welcome, Vanshika!</h2>${["Home","Orders","Cancelled","History","Settings","Alerts"].map(t => btn(t + (count[t] ? ` (${count[t]})` : ""), "tab:" + t)).join("")}${btn("Logout","out")}`;
+  const total = fresh.length + cancels.length + notes.length, open = $("menu")?.open ? "open" : "";
+  let h = `<header><details id="menu" ${open}><summary aria-label="Menu">☰${total ? `<i>${total}</i>` : ""}</summary><nav>${["Home","Orders","Cancelled","History","Settings","Alerts"].map(t => btn(t + (count[t] ? ` (${count[t]})` : ""), "tab:" + t)).join("")}${btn("Logout","out")}</nav></details><h2>Welcome, Vanshika!</h2></header>`;
   if (tab === "Home") h += `<div class="box">Pending: ${fresh.length}<br>Accepted: ${orders.filter(o => active(o) && o.stage === 2).length}<br>In progress: ${orders.filter(o => active(o) && o.stage > 2).length}<br>Completed: ${orders.filter(o => !o.cancelled && o.stage === 8).length}<br>Cancelled: ${orders.filter(o => o.cancelled).length}<br>Total: ${orders.length}</div>${fresh.filter(o => Date.now() - new Date(o.created_at) > 864e5).map(o => `<div class="box">⏰ ${num(o)} pending since ${when(o.created_at)}</div>`).join("")}<h3>Recent</h3>${orders.slice(0, 5).map(card).join("")}`;
   if (tab === "Orders") h += orders.filter(active).map(card).join("") || "<p>No active orders.</p>";
   if (tab === "Cancelled") h += cancels.map(card).join("") || "<p>No requests waiting.</p>";
@@ -39,7 +40,7 @@ function draw() {
 app.onclick = async e => {
   const [a, id, extra] = (e.target.dataset.a || "").split(":"); if (!a) return;
   try {
-    if (a === "tab") { tab = id; return draw(); }
+    if (a === "tab") { tab = id; $("menu").open = false; return draw(); }
     if (a === "search") { find = $("q").value; return draw(); }
     if (a === "in") must(await db.auth.signInWithPassword({ email: $("em").value.trim(), password: $("pw").value }));
     if (a === "forgot") { must(await db.auth.resetPasswordForEmail($("em").value.trim(), { redirectTo: here })); return alert("Reset link sent if the account exists."); }
